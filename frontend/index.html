@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QUANT GENESIS · AI 量化策略进化引擎</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23060D18'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%2300D9FF' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23FFD36A'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./css/terminal.css">
+</head>
+<body>
+<div id="app">
+  <!-- 顶部状态栏 5% -->
+  <header id="topbar">
+    <div class="brand">
+      <div class="brand-logo">QG</div>
+      <div class="brand-text">
+        <div class="brand-title">QUANT GENESIS</div>
+        <div class="brand-sub">AI 量化策略进化引擎</div>
+      </div>
+    </div>
+    <div class="top-stats">
+      <div class="tstat"><span class="tk">GENERATION</span><b id="st-gen">--</b></div>
+      <div class="tstat"><span class="tk">累计策略</span><b id="st-total">--</b></div>
+      <div class="tstat"><span class="tk">回测次数</span><b id="st-backtests">--</b></div>
+      <div class="tstat"><span class="tk">计算队列</span><b id="st-queue">--</b></div>
+      <div class="tstat"><span class="tk">运行模式</span><b id="st-mode">待机</b></div>
+    </div>
+    <div class="top-right">
+      <div class="status-pill" id="st-market"><i></i><span>行情 --</span></div>
+      <div class="status-pill" id="st-ai"><i></i><span>AI --</span></div>
+      <div class="status-pill ok" id="st-engine"><i></i><span>回测引擎 ONLINE</span></div>
+      <div class="status-pill" id="st-ws"><i></i><span>WS --</span></div>
+      <button class="hd-link" id="btn-api-key" type="button" title="配置你自己的 DeepSeek API Key（仅保存在本机）">API</button>
+      <button class="hd-link gold" id="btn-pro" type="button" title="专业量化 · 扫码交流">专业量化</button>
+      <select id="view-select" class="view-select" title="切换视图布局，避免浮层遮挡">
+        <option value="standard">视图：标准</option>
+        <option value="nohud">隐藏中央浮层 / 图例</option>
+        <option value="kline">K线放大</option>
+        <option value="minimal">极简（隐藏底部）</option>
+      </select>
+      <div id="clock">--:--:--</div>
+      <button class="icon-btn" id="btn-pause" title="暂停 / 继续 (空格)">❚❚</button>
+      <button class="icon-btn" id="btn-full" title="全屏 (F)">⛶</button>
+    </div>
+  </header>
+
+  <!-- 行情区 27% -->
+  <section id="market">
+    <div class="mkt-head">
+      <div class="mkt-name">
+        <span id="mk-name">等待行情载入</span>
+        <span id="mk-code" class="mono dim"></span>
+        <span class="tag" id="mk-mode">HISTORICAL REPLAY · 历史回测演示</span>
+        <span class="tag ghost" id="mk-period">日线 · 前复权</span>
+        <span class="tag ghost" id="mk-source">数据源 --</span>
+      </div>
+      <div class="mkt-price">
+        <b id="mk-price">--</b>
+        <span id="mk-chg">--</span>
+        <span class="mkt-date mono" id="mk-date">--</span>
+      </div>
+      <div class="mkt-strategy">
+        <span class="tk">当前策略</span>
+        <b id="mk-strategy">--</b>
+        <span class="mono dim" id="mk-progress">0 / 500</span>
+      </div>
+    </div>
+    <div class="mkt-body">
+      <div class="mkt-chart">
+        <canvas id="kline-canvas"></canvas>
+        <div id="kline-tip" class="tip hidden"></div>
+        <div class="mkt-legend" id="mk-legend"></div>
+        <div class="mkt-tools">
+          <button class="mini-btn" id="btn-ind">指标：MA+BOLL</button>
+          <button class="mini-btn" id="btn-curve">曲线：策略净值</button>
+          <button class="mini-btn" id="btn-csv">导出 CSV</button>
+        </div>
+        <div class="split-band" id="split-band"></div>
+      </div>
+      <div id="signal-box" class="signal-box">
+        <div class="sig-head">
+          <span class="sig-title">POSITION SIGNAL</span><span class="sig-zh">仓位变化信号</span>
+        </div>
+        <div class="sig-main">
+          <div class="sig-left">
+            <div class="sig-light" id="sig-light"><span>WAIT</span></div>
+            <div class="sig-state">
+              <span class="tag ghost" id="sig-state">LONG/FLAT --</span>
+              <span id="sig-reason" class="sig-reason">等待信号</span>
+            </div>
+          </div>
+          <div class="sig-right">
+            <svg id="risk-gauge" viewBox="0 0 120 70"></svg>
+            <div class="risk-label">风险仪 <b id="risk-val">--</b></div>
+          </div>
+        </div>
+        <div class="sig-stats">
+          <div><span>模拟收益</span><b id="ss-ret">--</b></div>
+          <div><span>交易胜率</span><b id="ss-win">--</b></div>
+          <div><span>最大回撤</span><b id="ss-dd">--</b></div>
+          <div><span>夏普比率</span><b id="ss-sharpe">--</b></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 中部主工作区 52% -->
+  <main id="workspace">
+    <!-- 左侧 22% -->
+    <aside id="left-panel" class="panel">
+      <div class="panel-head">
+        <h2>AI STRATEGY ENGINE</h2><span class="zh">AI 策略生成引擎</span>
+      </div>
+      <div id="ai-core-wrap">
+        <canvas id="ai-core"></canvas>
+        <div class="ai-badge" id="ai-badge">LOCAL EVOLUTION</div>
+        <div class="ai-caption" id="ai-caption">等待引擎启动…</div>
+      </div>
+      <div class="kv-row">
+        <span>本轮新增策略</span><b class="cyan" id="ai-new">+10</b>
+      </div>
+      <div class="kv-row">
+        <span>候选总数</span><b id="ai-candidates">--</b>
+      </div>
+      <div class="kv-row">
+        <span>已通过校验</span><b id="ai-valid">--</b>
+      </div>
+      <div class="kv-row">
+        <span>AI 创新位</span><b id="ai-innovation">--</b>
+      </div>
+      <div id="stage-list" class="stage-list"></div>
+
+      <div class="panel-head sub">
+        <h2>STOCK UNIVERSE</h2><span class="zh">股票池</span>
+      </div>
+      <div class="universe-controls">
+        <select id="universe-select"></select>
+        <button class="mini-btn" id="btn-refresh-uni">刷新</button>
+      </div>
+      <div id="universe-list" class="universe-list"></div>
+      <div class="run-controls">
+        <label>样本 <select id="sample-select"><option>4</option><option selected>12</option><option>20</option><option>30</option></select></label>
+        <button class="btn primary" id="btn-start">开始研究</button>
+        <button class="btn" id="btn-auto">自动循环</button>
+        <button class="btn danger" id="btn-stop">停止</button>
+      </div>
+    </aside>
+
+    <!-- 中央 50% -->
+    <section id="center-panel" class="panel">
+      <div class="center-head">
+        <div>
+          <h2>QUANTUM CORE</h2><span class="zh">策略大逃杀 · 三维进化模型</span>
+        </div>
+        <div class="center-meta">
+          <span>第 <b id="cp-gen">--</b> 轮策略进化</span>
+          <span class="tag" id="cp-stage">待机</span>
+          <span class="tag ghost" id="cp-round">--</span>
+        </div>
+      </div>
+      <div id="survival-wrap">
+        <iframe id="survival-frame" src="./survival/embed.html" title="策略大逃杀" allowtransparency="true"></iframe>
+        <div class="center-overlay">
+          <div class="core-label">SURVIVING</div>
+          <div class="core-number" id="cp-alive">--</div>
+          <div class="core-sub" id="cp-flow">110 → 校验 → 回测 → 淘汰 → 晋级</div>
+          <div class="replay-flag" id="cp-replay-flag">HISTORICAL REPLAY · 历史回测演示</div>
+        </div>
+        <div class="center-foot">
+          <div class="progress"><div id="cp-progress"></div></div>
+          <div class="center-counts">
+            <span>候选 <b id="cp-cand">--</b></span>
+            <span>淘汰 <b class="red" id="cp-elim">--</b></span>
+            <span>存活 <b class="green" id="cp-surv">--</b></span>
+            <span>晋级 <b class="gold" id="cp-promo">--</b></span>
+            <span class="dim">双击中央进入全屏大逃杀</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 右侧 28% -->
+    <aside id="right-panel" class="panel">
+      <div class="panel-head">
+        <h2>ELITE STRATEGIES</h2><span class="zh">优胜策略排行榜</span>
+        <button class="mini-btn" id="btn-export">导出</button>
+        <button class="mini-btn" id="btn-lock">锁定</button>
+      </div>
+      <div id="promo-note" class="promo-note">等待本轮回测结果…</div>
+      <div id="leaderboard" class="leaderboard"></div>
+      <div id="champion-card" class="champion-card"></div>
+    </aside>
+  </main>
+
+  <!-- 底部 16%：1 个日志流 + 个股AI分析 + 快捷交互台 -->
+  <footer id="bottom-panel">
+    <section class="log-col wide">
+      <h3>STRATEGY ENGINE LOGS <span>引擎日志（信号/成交已合并）</span></h3>
+      <div id="log-engine" class="log-list"></div>
+    </section>
+    <section class="log-col stock-ai" id="stock-ai">
+      <h3>STOCK AI ANALYSIS <span>个股 AI 分析</span><b class="engine-tag" id="stock-engine-tag">LOCAL RULES</b></h3>
+      <div class="stock-ai-body">
+        <div class="stock-input-row">
+          <input id="stock-code" type="text" placeholder="输入 A 股代码，如 600519 / 000001 / sh600519" autocomplete="off" spellcheck="false" maxlength="12">
+          <button class="btn primary" id="btn-stock-analyze">分析</button>
+        </div>
+        <div id="stock-result" class="stock-result">
+          <div class="empty">输入 6 位 A 股代码，基于真实日线与实时报价做技术面分析（本地规则；点顶栏 API 填入你自己的 DeepSeek Key 后由 DeepSeek 解读）。</div>
+        </div>
+      </div>
+    </section>
+    <section class="log-col quick-desk" id="quick-desk">
+      <h3>QUICK DESK <span>快捷交互台</span></h3>
+      <div class="qd-body">
+        <div class="qd-actions">
+          <button class="btn" id="qd-auto">▶ 自动循环</button>
+          <button class="btn danger" id="qd-stop">■ 停止</button>
+          <button class="btn" id="qd-pause">❚❚ 暂停</button>
+          <button class="btn" id="qd-replay">↻ 重播</button>
+        </div>
+        <div class="qd-live">
+          <div><span>阶段</span><b id="qd-stage">--</b></div>
+          <div><span>标的</span><b id="qd-symbol">--</b></div>
+          <div><span>策略</span><b id="qd-strategy">--</b></div>
+          <div><span>回放</span><b id="qd-progress">--</b></div>
+        </div>
+        <div class="qd-ticker">
+          <div class="qd-line" id="qd-last-sig">最新信号：--</div>
+          <div class="qd-line" id="qd-last-trade">最新成交：--</div>
+        </div>
+      </div>
+    </section>
+  </footer>
+
+  <canvas id="fx"></canvas>
+  <div id="toast" class="toast"></div>
+  <div id="detail-modal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-head"><h3 id="detail-title">策略详情</h3><button class="icon-btn" id="detail-close">✕</button></div>
+      <div id="detail-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- 自备 DeepSeek Key 弹窗 -->
+  <div id="key-modal" class="qx-mask hidden" role="dialog" aria-modal="true" aria-labelledby="key-modal-title">
+    <div class="qx-box">
+      <div class="qx-head">
+        <div>
+          <div class="qx-kicker">DEEPSEEK · YOUR KEY</div>
+          <h3 class="qx-title" id="key-modal-title">接入你自己的 DeepSeek</h3>
+        </div>
+        <span class="qx-tag">本机保存</span>
+        <button class="qx-close" id="key-modal-close" type="button" title="关闭 (Esc)">✕</button>
+      </div>
+      <div class="qx-body">
+        <div class="qx-tip"><b>为什么填你自己的 Key？</b><span>本项目开源、无内置密钥。Key 只保存在<b> 本机 localStorage</b>，请求时经你的本地后端转发给 DeepSeek，仅用于本次分析，不写入代码仓库、日志或数据库；不填则使用内置规则引擎。</span></div>
+        <div class="qx-field">
+          <label for="key-input">DeepSeek API Key</label>
+          <div class="qx-input-row">
+            <input id="key-input" class="qx-input" type="password" placeholder="sk-... （留空 = 规则引擎）" autocomplete="off" spellcheck="false" maxlength="128">
+            <button class="qx-btn primary" id="key-save" type="button">保存</button>
+            <button class="qx-btn ghost" id="key-clear" type="button">清除</button>
+          </div>
+        </div>
+        <div class="qx-state" id="key-state">未设置 · 使用内置规则引擎（非 AI 生成）</div>
+        <div class="qx-field">
+          <label>推理模型</label>
+          <div class="qx-seg qx-model-seg" id="key-model-seg">
+            <button type="button" data-model="deepseek-chat">V3 · 通用</button>
+            <button type="button" data-model="deepseek-reasoner">R1 · 推理</button>
+          </div>
+        </div>
+        <div class="qx-link-row">还没有 Key？<a href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener">去 DeepSeek 平台申请 →</a></div>
+        <div class="qx-acts"><button class="qx-btn" id="key-done" type="button">完成</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 专业量化弹窗 -->
+  <div id="pro-modal" class="qx-mask hidden" role="dialog" aria-modal="true" aria-labelledby="pro-modal-title">
+    <div class="qx-box">
+      <div class="qx-head">
+        <div>
+          <div class="qx-kicker">PRO QUANT · 专业量化</div>
+          <h3 class="qx-title" id="pro-modal-title">想体验专业量化？</h3>
+        </div>
+        <span class="qx-tag gold">QQ / 微信</span>
+        <button class="qx-close" id="pro-modal-close" type="button" title="关闭 (Esc)">✕</button>
+      </div>
+      <div class="qx-body">
+        <div class="pro-hook"><b>开源演示版只是起点</b><span>扫码交流，免费体验专业量化。策略逻辑与回测代码全部开源，可自行核对。</span></div>
+        <div class="pro-qrrow">
+          <div class="pro-cell qr"><img src="./wechat-qr.png" alt="QQ 群二维码"><div class="pro-tip">QQ扫码 · WGG股票量化VIP群</div></div>
+          <div class="pro-cell pro"><img src="./pro-software.jpg" alt="本人自制实战专业量化软件"><div class="pro-tip">自制实战量化软件</div></div>
+        </div>
+        <a class="pro-link" href="https://b23.tv/bprFPZA" target="_blank" rel="noopener">B站看教学视频 →</a>
+        <div class="pro-trust">
+          <div><b>✓</b><span>开源代码可查，回测过程可复现</span></div>
+          <div><b>✓</b><span>可交流策略研究与回测方法（历史案例，仅供研究）</span></div>
+          <div><b>✓</b><span>如后续提供投顾类服务，由持牌方在合规前提下开展</span></div>
+        </div>
+        <div class="pro-risk">本项目为开源技术演示，不构成荐股；如需投顾类服务请核验对方持牌资质。历史回测不代表未来收益，市场有风险。</div>
+        <div class="qx-acts"><button class="qx-btn primary" id="pro-start" type="button">开始使用 →</button><button class="qx-btn ghost" id="pro-close" type="button">关闭</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script type="module" src="./js/terminal.js"></script>
+</body>
+</html>

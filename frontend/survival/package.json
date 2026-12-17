@@ -1,0 +1,7 @@
+{
+  "name": "strategy-survival",
+  "private": true,
+  "type": "module",
+  "version": "1.0.0",
+  "description": "《策略大逃杀》电影级量化策略生存可视化（模拟演示模式）"
+}

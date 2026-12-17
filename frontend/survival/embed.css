@@ -1,0 +1,6 @@
+/* 嵌入模式：隐藏原有 HUD/开始页，只保留中央粒子动画本体 */
+body.embed #hud,
+body.embed #start-screen,
+body.embed #fx-vignette { display: none !important; }
+body.embed { background: #02050B; overflow: hidden; }
+body.embed #gl { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }

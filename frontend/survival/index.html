@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>QUANT SURVIVAL · 10万策略生存实验</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./style.css">
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/jsm/" } }
+</script>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="fx-vignette"></div>
+
+<div id="hud">
+  <header id="topbar">
+    <div id="brand">
+      <div class="brand-name" id="brand-name">QUANT SURVIVAL</div>
+      <div class="brand-sub">
+        <span id="brand-cn">开源量化引擎</span>
+        <span id="sim-badge">模拟演示 · NON-BACKTEST</span>
+      </div>
+    </div>
+    <div id="top-right">
+      <div id="year-box"><span class="mini-label">YEAR</span><span id="year">2000</span></div>
+      <div id="event-box" class="hidden">
+        <span id="event-title"></span><span id="event-zh"></span>
+      </div>
+    </div>
+  </header>
+
+  <section id="count-block">
+    <div class="count-label">SURVIVING STRATEGIES / 存活策略</div>
+    <div id="count-wrap">
+      <div id="count-ghost" aria-hidden="true">100,000</div>
+      <div id="count">100,000</div>
+    </div>
+    <div id="delta-layer"></div>
+    <div id="metrics">
+      <div class="metric"><span>ELIMINATED</span><b id="m-elim">0</b></div>
+      <div class="metric"><span>EXTINCTION</span><b id="m-extinct">0.000%</b></div>
+      <div class="metric"><span>DD LIMIT</span><b id="m-ddlimit">16-46%</b></div>
+      <div class="metric"><span>STATUS</span><b id="m-mode">SIMULATED</b></div>
+    </div>
+  </section>
+
+  <aside id="macro-card" class="hidden">
+    <div class="macro-head"><span id="macro-id">STRATEGY #42871</span><span id="macro-status">ALIVE</span></div>
+    <div class="macro-type" id="macro-type">MACHINE LEARN · 机器学习策略</div>
+    <div class="macro-grid">
+      <div><span>EQUITY</span><b id="macro-equity">1.000</b></div>
+      <div><span>MAX DRAWDOWN</span><b id="macro-dd">0.0%</b></div>
+      <div><span>VOLATILITY</span><b id="macro-vol">0.0%</b></div>
+      <div><span>ANN. RETURN</span><b id="macro-ann">0.0%</b></div>
+    </div>
+    <div class="macro-bar"><i id="macro-bar-fill"></i></div>
+  </aside>
+
+  <div id="eliminated-tag" class="hidden">
+    <div class="elim-title">ELIMINATED</div>
+    <div id="elim-sub">MAX DRAWDOWN BREACH</div>
+  </div>
+
+  <div id="subtitles"><div id="sub-zh"></div><div id="sub-en"></div></div>
+
+  <section id="chart-panel">
+    <div id="chart-head">
+      <span class="chart-title" id="chart-title">MARKET INDEX · 2000-2025</span>
+      <button id="chart-mode-btn" class="ghost-btn">SURVIVAL</button>
+    </div>
+    <canvas id="chart"></canvas>
+  </section>
+
+  <div id="controls">
+    <button data-act="pause" title="Space">PAUSE</button>
+    <button data-act="restart" title="R">RST</button>
+    <button data-act="mute" title="M">SND</button>
+    <button data-act="camera" title="C">CAM</button>
+    <button data-act="speed" title="1/2/3">1X</button>
+    <button data-act="fullscreen" title="F">FULL</button>
+    <button data-act="hide" title="H">HUD</button>
+  </div>
+
+  <div id="finale" class="hidden">
+    <div id="finale-lines"></div>
+    <canvas id="logo"></canvas>
+    <div id="finale-brand">
+      <div id="finale-name"></div>
+      <div id="finale-cn"></div>
+      <div id="finale-gh"></div>
+    </div>
+  </div>
+</div>
+
+<div id="start-screen">
+  <div class="start-name" id="start-name">QUANT SURVIVAL</div>
+  <div class="start-sub">100,000 STRATEGIES · 25 YEARS · ONE SURVIVOR SET</div>
+  <div class="start-tip">模拟演示 · 非真实回测 &nbsp;|&nbsp; 请开启声音</div>
+  <button id="start-btn">点击开始 / CLICK TO BEGIN</button>
+  <div class="start-keys">SPACE 暂停 · R 重开 · C 镜头 · V 横竖屏 · 1/2/3 速度 · H 隐藏界面 · M 静音</div>
+</div>
+
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>
